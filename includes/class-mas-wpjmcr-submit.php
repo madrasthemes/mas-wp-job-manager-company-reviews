@@ -161,6 +161,12 @@ class MAS_WPJMCR_Submit {
             return;
         }
 
+        // Post author cannot submit review (unless allowed in settings).
+        $user_id = isset( $commentdata['user_id'] ) ? absint( $commentdata['user_id'] ) : absint( get_current_user_id() );
+        if ( ! get_option( 'mas_wpjmcr_allow_owner', '0' ) && $user_id > 0 && absint( $post->post_author ) === $user_id ) {
+            return;
+        }
+
         // Vars.
         $categories   = mas_wpjmcr_get_categories();
         $max_stars    = mas_wpjmcr_get_max_stars();
