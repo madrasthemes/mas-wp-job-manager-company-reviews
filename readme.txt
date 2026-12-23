@@ -20,7 +20,7 @@ Also user can post images on thier reviews.
 
 = Minimum Requirements =
 
-* PHP version 5.6 or greater (PHP 7.0 or greater is recommended)
+* PHP version 7.4 or greater
 
 = Automatic installation =
 

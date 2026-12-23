@@ -1,0 +1,40 @@
+name: Deploy to WordPress.org
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: {} # Manual runs preview the next release without committing to SVN.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-org
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify release version
+        id: release
+        run: |
+          version=$(awk '/^Stable tag: / {print $3}' readme.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(awk '/^ \* Version: / {print $3}' mas-wp-job-manager-company-reviews.php)" = "$version"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Deploy plugin (manual runs are dry runs)
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2
+        with:
+          dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          SVN_USERNAME: ${{ github.event_name == 'workflow_dispatch' && 'preview' || secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && 'preview' || secrets.SVN_PASSWORD }}
